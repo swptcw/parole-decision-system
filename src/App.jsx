@@ -3,7 +3,222 @@ import { AlertCircle, CheckCircle2, Gavel, ShieldAlert, Award, User } from "luci
 
 function DecisionCard({
   modeDefault = "sanction",
+  role = "officer",import React, { useEffect, useMemo, useState } from "react";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { AlertCircle, CheckCircle2, Gavel, Timer, ShieldAlert, Award } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export type Role = "officer" | "supervisor";
+export type Mode = "sanction" | "reward";
+export type ConsequenceType = "none" | "warning" | "extra_service" | "in_person_check" | "detention_request";
+export type RewardType = "compliance_streak" | "community_service_milestone" | "program_completion" | "officer_commendation" | "trust_privilege_recommendation";
+
+export interface SanctionFormValues {
+  consequence: ConsequenceType;
+  hours?: number;
+  presetHours?: "4" | "8" | "12" | "custom";
+  reasonCode: string;
+  policyCitation: string;
+  notes?: string;
+  deadlineDays?: number;
+  justification?: string;
+  confirmDisclosure: boolean;
+  confirmProportionality: boolean;
+}
+
+export interface RewardFormValues {
+  rewardType: RewardType;
+  achievementCode: string;
+  policyCitation?: string;
+  points?: number;
+  note?: string;
+  recommendedBenefit?: string;
+  confirmDisclosure: boolean;
+}
+
+export interface DecisionCardProps {
+  modeDefault?: Mode;
+  role?: Role;
+  offenderName?: string;
+  missedCountInWindow?: number;
+  windowLabel?: string;
+  defaultHours?: number;
+  defaultPolicyCitation?: string;
+  defaultReasonCode?: string;
+  streakOnTimeDays?: number;
+  serviceCompletedHours?: number;
+  milestones?: { streakDays: number[]; serviceHours: number[] };
+  onSubmit?: (payload: { mode: Mode; sanction?: SanctionFormValues; reward?: RewardFormValues; autoSuggested?: boolean }) => Promise<void> | void;
+  onCancel?: () => void;
+}
+
+function validateSanction(v: SanctionFormValues, detentionGate: boolean) {
+  if (!v.reasonCode || !v.policyCitation) return false;
+  if (!v.confirmDisclosure || !v.confirmProportionality) return false;
+  if (v.consequence === "extra_service") return !!v.hours && v.hours > 0 && !!v.deadlineDays;
+  if (v.consequence === "detention_request") return detentionGate && !!v.justification && v.justification.trim().length >= 20;
+  return true;
+}
+
+function validateReward(v: RewardFormValues) {
+  if (!v.achievementCode || !v.rewardType) return false;
+  if (!v.confirmDisclosure) return false;
+  return true;
+}
+
+export default function DecisionCard({
+  modeDefault = "sanction",
   role = "officer",
+  offenderName = "Client",
+  missedCountInWindow = 0,
+  windowLabel = "last 30 days",
+  defaultHours = 8,
+  defaultPolicyCitation = "PD/POP-3.x",
+  defaultReasonCode = "RANDOM_CHECK",
+  streakOnTimeDays = 0,
+  serviceCompletedHours = 0,
+  milestones = { streakDays: [10, 30], serviceHours: [40, 80] },
+  onSubmit,
+  onCancel,
+}: DecisionCardProps) {
+  const [mode, setMode] = useState<Mode>(modeDefault);
+  const [sanction, setSanction] = useState<SanctionFormValues>({
+    consequence: "extra_service",
+    presetHours: "8",
+    hours: defaultHours,
+    reasonCode: defaultReasonCode,
+    policyCitation: defaultPolicyCitation,
+    notes: "",
+    deadlineDays: 14,
+    justification: "",
+    confirmDisclosure: false,
+    confirmProportionality: false,
+  });
+  const [reward, setReward] = useState<RewardFormValues>({
+    rewardType: "compliance_streak",
+    achievementCode: "STREAK_10",
+    policyCitation: "PD/POP-3.2.35",
+    points: 10,
+    note: "10 straight on-time check-ins",
+    recommendedBenefit: "Reduce next month's random check-ins by 1",
+    confirmDisclosure: false,
+  });
+  const [autoSuggested, setAutoSuggested] = useState<boolean>(false);
+
+  useEffect(() => {
+    const matchedStreak = milestones.streakDays.find((d) => streakOnTimeDays === d);
+    if (matchedStreak) {
+      setMode("reward");
+      setReward((prev) => ({
+        ...prev,
+        rewardType: "compliance_streak",
+        achievementCode: `STREAK_${matchedStreak}`,
+        points: matchedStreak >= 30 ? 20 : 10,
+        note: `${matchedStreak} straight on-time check-ins!`,
+        recommendedBenefit: matchedStreak >= 30 ? "Reduce random check-ins by 2!" : "Reduce random check-ins by 1!",
+        confirmDisclosure: false,
+      }));
+      setAutoSuggested(true);
+      return;
+    }
+    const matchedService = milestones.serviceHours.find((h) => serviceCompletedHours === h);
+    if (matchedService) {
+      setMode("reward");
+      setReward((prev) => ({
+        ...prev,
+        rewardType: "community_service_milestone",
+        achievementCode: `SERVICE_${matchedService}HRS`,
+        points: matchedService >= 80 ? 20 : 10,
+        note: `${matchedService} community service hours completed!`,
+        recommendedBenefit: matchedService >= 80 ? "Waive next 4 service hours!" : "Waive next 2 service hours!",
+        confirmDisclosure: false,
+      }));
+      setAutoSuggested(true);
+      return;
+    }
+    setAutoSuggested(false);
+  }, [streakOnTimeDays, serviceCompletedHours, milestones]);
+
+  const detentionGate = role === "supervisor";
+
+  const canSubmit = useMemo(() => {
+    if (mode === "sanction") return validateSanction(sanction, detentionGate);
+    return validateReward(reward);
+  }, [mode, sanction, reward, detentionGate]);
+
+  function updateSanction<K extends keyof SanctionFormValues>(key: K, v: SanctionFormValues[K]) {
+    setSanction((prev) => ({ ...prev, [key]: v }));
+  }
+  function updateReward<K extends keyof RewardFormValues>(key: K, v: RewardFormValues[K]) {
+    setReward((prev) => ({ ...prev, [key]: v }));
+  }
+  function handlePresetChange(preset: "4" | "8" | "12" | "custom") {
+    updateSanction("presetHours", preset);
+    if (preset !== "custom") updateSanction("hours", parseInt(preset, 10));
+    else updateSanction("hours", undefined);
+  }
+
+  async function handleSubmit() {
+    if (!canSubmit) return;
+    await onSubmit?.({ mode, sanction: mode === "sanction" ? sanction : undefined, reward: mode === "reward" ? reward : undefined, autoSuggested });
+  }
+
+  const consequenceDisabled = (type: ConsequenceType) => {
+    if (type === "detention_request" && !detentionGate) return true;
+    return false;
+  };
+
+  return (
+    <Card className="max-w-3xl mx-auto shadow-lg border-0 rounded-2xl">
+      <CardHeader className="pb-2">
+        <CardTitle className="flex items-center gap-2 text-xl">
+          {mode === "sanction" ? <ShieldAlert className="h-5 w-5" /> : <Award className="h-5 w-5" />}
+          {mode === "sanction" ? "Sanction decision!" : "Reward decision!"}
+          {autoSuggested && (
+            <span className="ml-2 text-xs rounded-full px-2 py-0.5 bg-emerald-500/10 text-emerald-700 border border-emerald-500/30">Auto‑suggested!</span>
+          )}
+        </CardTitle>
+        <p className="text-sm text-muted-foreground">
+          {offenderName} has <span className="font-medium">{missedCountInWindow}</span> missed check-in{missedCountInWindow === 1 ? "" : "s"} in the {windowLabel}!
+        </p>
+        <div className="mt-3 inline-flex items-center gap-2 rounded-xl bg-muted p-1">
+          <Button variant={mode === "sanction" ? "default" : "ghost"} className="h-9" onClick={() => setMode("sanction")}>Sanction!</Button>
+          <Button variant={mode === "reward" ? "default" : "ghost"} className="h-9" onClick={() => setMode("reward")}>Reward!</Button>
+        </div>
+      </CardHeader>
+
+      <CardContent className="grid gap-6">
+        {mode === "sanction" ? (
+          <>
+            {sanction.consequence === "detention_request" && (
+              <div className={cn("grid gap-2 p-4 rounded-xl border", detentionGate ? "border-destructive/40" : "opacity-60")}> 
+                <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-destructive">
+                  <AlertCircle className="h-5 w-5 mt-0.5" />
+                  <div>
+                    <div className="font-medium">Supervisor action: Detention request!!!</div>
+                    <div className="text-sm">Creates a violation packet and alerts leadership!!! Include rule number and a justification of at least 20 characters!!!</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 text-destructive">
+                  <Gavel className="h-5 w-5" />
+                  <span className="font-medium">Supervisor justification (required)!!!</span>
+                </div>
+                <Textarea placeholder="Explain why a 24-hour detention is appropriate!!!" value={sanction.justification} onChange={(e) => updateSanction("justification", e.target.value)} />
+              </div>
+            )}
+          </>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
   offenderName = "Client",
   missedCountInWindow = 0,
   windowLabel = "last 30 days",
