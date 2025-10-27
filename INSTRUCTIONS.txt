@@ -1,0 +1,47 @@
+INSTRUCTIONS TO COMPLETE THE PROJECT
+=====================================
+
+The project is 95% complete! You just need to copy the complete App.jsx file.
+
+STEP 1: Copy the App.jsx file
+------------------------------
+1. Look at the artifact in this chat titled "Complete App.jsx File"
+2. Click the copy button on that artifact
+3. Replace the contents of this file with it:
+   C:\Users\swptc\Documents\parole-decision-system\src\App.jsx
+
+STEP 2: Install Dependencies and Test
+--------------------------------------
+Open PowerShell or Command Prompt:
+
+cd C:\Users\swptc\Documents\parole-decision-system
+npm install
+npm run dev
+
+Then open http://localhost:5173 in your browser.
+
+STEP 3: Push to GitHub
+-----------------------
+# Initialize git (if not already done)
+git init
+git add .
+git commit -m "Initial commit: Parole Decision Management System"
+
+# Create a new repo on GitHub, then:
+git branch -M main
+git remote add origin https://github.com/YOUR_USERNAME/parole-decision-system.git
+git push -u origin main
+
+STEP 4: Deploy to Vercel
+-------------------------
+1. Go to https://vercel.com
+2. Sign in with GitHub
+3. Click "Import Project"
+4. Select your parole-decision-system repository
+5. Click "Deploy"
+
+Done! You'll have a public URL in about 2 minutes.
+
+ALTERNATIVE: If you want me to help write the App.jsx file in chunks
+---------------------------------------------------------------------
+Just let me know and I can append it section by section to the file!
