@@ -2,6 +2,31 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AlertCircle, CheckCircle2, Gavel, ShieldAlert, Award, User } from "lucide-react";
 
+function Segmented({ value, onChange }) {
+  return (
+    <div className="segmented" role="tablist" aria-label="Decision Mode">
+      <button
+        type="button"
+        className={`seg ${value === "sanction" ? "active" : ""}`}
+        onClick={() => onChange("sanction")}
+        role="tab"
+        aria-selected={value === "sanction"}
+      >
+        Sanction
+      </button>
+      <button
+        type="button"
+        className={`seg ${value === "reward" ? "active" : ""}`}
+        onClick={() => onChange("reward")}
+        role="tab"
+        aria-selected={value === "reward"}
+      >
+        Reward
+      </button>
+    </div>
+  );
+}
+
 function DecisionCard({
   modeDefault = "sanction",
   role = "officer",
@@ -50,8 +75,8 @@ function DecisionCard({
         rewardType: "compliance_streak",
         achievementCode: `STREAK_${matchedStreak}`,
         points: matchedStreak >= 30 ? 20 : 10,
-        note: `${matchedStreak} straight on-time check-ins!`,
-        recommendedBenefit: matchedStreak >= 30 ? "Reduce random check-ins by 2!" : "Reduce random check-ins by 1!",
+        note: `${matchedStreak} straight on-time check-ins.`,
+        recommendedBenefit: matchedStreak >= 30 ? "Reduce random check-ins by 2." : "Reduce random check-ins by 1.",
         confirmDisclosure: false,
       }));
       setAutoSuggested(true);
@@ -65,8 +90,8 @@ function DecisionCard({
         rewardType: "community_service_milestone",
         achievementCode: `SERVICE_${matchedService}HRS`,
         points: matchedService >= 80 ? 20 : 10,
-        note: `${matchedService} community service hours completed!`,
-        recommendedBenefit: matchedService >= 80 ? "Waive next 4 service hours!" : "Waive next 2 service hours!",
+        note: `${matchedService} community service hours completed.`,
+        recommendedBenefit: matchedService >= 80 ? "Waive next 4 service hours." : "Waive next 2 service hours.",
         confirmDisclosure: false,
       }));
       setAutoSuggested(true);
@@ -81,7 +106,8 @@ function DecisionCard({
     if (!v.reasonCode || !v.policyCitation) return false;
     if (!v.confirmDisclosure || !v.confirmProportionality) return false;
     if (v.consequence === "extra_service") return !!v.hours && v.hours > 0 && !!v.deadlineDays;
-    if (v.consequence === "detention_request") return detentionOK && !!v.justification && v.justification.trim().length >= 20;
+    if (v.consequence === "detention_request")
+      return detentionOK && !!v.justification && v.justification.trim().length >= 20;
     return true;
   };
 
@@ -124,272 +150,267 @@ function DecisionCard({
   };
 
   return (
-    <div className="max-w-3xl mx-auto bg-white shadow-lg rounded-2xl overflow-hidden">
-      <div className="p-6 pb-2 border-b">
-        <div className="flex items-center gap-2 text-xl font-semibold mb-2">
-          {mode === "sanction" ? <ShieldAlert className="h-5 w-5" /> : <Award className="h-5 w-5" />}
-          {mode === "sanction" ? "Sanction Decision" : "Reward Decision"}
-          {autoSuggested && (
-            <span className="ml-2 text-xs rounded-full px-2 py-0.5 bg-emerald-500/10 text-emerald-700 border border-emerald-500/30">
-              Auto-suggested
-            </span>
-          )}
+    <div className="card">
+      <div className="card-header">
+        <div className="card-title">
+          {mode === "sanction" ? <ShieldAlert size={18} className="icon" /> : <Award size={18} className="icon" />}
+          <span>{mode === "sanction" ? "Sanction decision" : "Reward decision"}</span>
+          {autoSuggested && <span className="badge badge-success">Auto-suggested</span>}
         </div>
-        <p className="text-sm text-gray-600 mb-4">
-          {offenderName} has <span className="font-medium">{missedCountInWindow}</span> missed check-in
-          {missedCountInWindow === 1 ? "" : "s"} in the {windowLabel}
-        </p>
-        <div className="inline-flex items-center gap-2 rounded-xl bg-gray-100 p-1">
-          <button
-            className={`h-9 px-4 rounded-lg transition-colors ${
-              mode === "sanction" ? "bg-blue-600 text-white" : "bg-transparent text-gray-700 hover:bg-gray-200"
-            }`}
-            onClick={() => setMode("sanction")}
-          >
-            Sanction
-          </button>
-          <button
-            className={`h-9 px-4 rounded-lg transition-colors ${
-              mode === "reward" ? "bg-blue-600 text-white" : "bg-transparent text-gray-700 hover:bg-gray-200"
-            }`}
-            onClick={() => setMode("reward")}
-          >
-            Reward
-          </button>
+        <div className="kicker">
+          {offenderName} has <strong>{missedCountInWindow}</strong> missed check-in
+          {missedCountInWindow === 1 ? "" : "s"} in the {windowLabel}.
         </div>
       </div>
 
-      <div className="p-6 space-y-6">
+      <div className="card-body stack-lg">
+        <Segmented value={mode} onChange={setMode} />
+
         {mode === "sanction" ? (
-          <>
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">Consequence Type</label>
+          <div className="form-grid">
+            <div className="form-group">
+              <label className="label" htmlFor="consequence">Consequence type</label>
               <select
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                id="consequence"
+                className="select"
                 value={sanction.consequence}
                 onChange={(e) => updateSanction("consequence", e.target.value)}
               >
-                <option value="none">No Action</option>
-                <option value="warning">Verbal Warning</option>
-                <option value="extra_service">Extra Community Service</option>
-                <option value="in_person_check">Mandatory In-Person Check-in</option>
+                <option value="none">No action</option>
+                <option value="warning">Verbal warning</option>
+                <option value="extra_service">Extra community service</option>
+                <option value="in_person_check">Mandatory in-person check-in</option>
                 <option value="detention_request" disabled={consequenceDisabled("detention_request")}>
-                  Detention Request {!detentionGate && "(Supervisor Only)"}
+                  Detention request {!detentionGate && "(supervisor only)"}
                 </option>
               </select>
             </div>
 
             {sanction.consequence === "extra_service" && (
-              <div className="space-y-4 p-4 rounded-xl border border-orange-200 bg-orange-50">
-                <label className="block text-sm font-medium text-gray-700">Service Hours Preset</label>
-                <div className="flex gap-2">
-                  {["4", "8", "12", "custom"].map((p) => (
-                    <button
-                      key={p}
-                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                        sanction.presetHours === p
-                          ? "bg-blue-600 text-white"
-                          : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-50"
-                      }`}
-                      onClick={() => handlePresetChange(p)}
-                    >
-                      {p === "custom" ? "Custom" : `${p}h`}
-                    </button>
-                  ))}
+              <div className="card-subtle stack-md" role="region" aria-label="Extra Service Settings">
+                <div className="form-group">
+                  <label className="label">Service hours preset</label>
+                  <div className="chips">
+                    {["4", "8", "12", "custom"].map((p) => (
+                      <button
+                        type="button"
+                        key={p}
+                        className={`chip ${sanction.presetHours === p ? "active" : ""}`}
+                        onClick={() => handlePresetChange(p)}
+                        aria-pressed={sanction.presetHours === p}
+                      >
+                        {p === "custom" ? "Custom" : `${p}h`}
+                      </button>
+                    ))}
+                  </div>
                 </div>
+
                 {sanction.presetHours === "custom" && (
-                  <div className="space-y-2">
-                    <label className="block text-sm font-medium text-gray-700">Custom Hours</label>
+                  <div className="form-group">
+                    <label className="label" htmlFor="hours">Custom hours</label>
                     <input
+                      id="hours"
                       type="number"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      value={sanction.hours || ""}
-                      onChange={(e) => updateSanction("hours", parseInt(e.target.value) || 0)}
+                      className="input"
+                      min={1}
+                      value={sanction.hours ?? ""}
+                      onChange={(e) => updateSanction("hours", parseInt(e.target.value || "0", 10))}
+                      placeholder="Enter hours"
                     />
                   </div>
                 )}
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700">Deadline (days)</label>
+
+                <div className="form-group">
+                  <label className="label" htmlFor="deadlineDays">Deadline (days)</label>
                   <input
+                    id="deadlineDays"
                     type="number"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="input"
+                    min={1}
                     value={sanction.deadlineDays}
-                    onChange={(e) => updateSanction("deadlineDays", parseInt(e.target.value) || 0)}
+                    onChange={(e) => updateSanction("deadlineDays", parseInt(e.target.value || "0", 10))}
                   />
                 </div>
               </div>
             )}
 
             {sanction.consequence === "detention_request" && (
-              <div className={`space-y-2 p-4 rounded-xl border ${detentionGate ? "border-red-400" : "opacity-60"}`}>
-                <div className="flex items-start gap-2 rounded-xl border border-red-400 bg-red-50 p-3 text-red-700">
-                  <AlertCircle className="h-5 w-5 mt-0.5 flex-shrink-0" />
+              <div className="stack-md" role="region" aria-label="Detention Request Details">
+                <div className="alert alert-danger" role="alert">
+                  <AlertCircle size={20} />
                   <div>
-                    <div className="font-medium">Supervisor Action: Detention Request</div>
-                    <div className="text-sm">
-                      Creates a violation packet and alerts leadership. Include rule number and justification (min 20 characters)
+                    <strong>Supervisor action required.</strong>
+                    <div className="small">
+                      Submits a violation packet and notifies leadership. Include the applicable rule and a clear
+                      justification (minimum 20 characters).
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 text-red-700">
-                  <Gavel className="h-5 w-5" />
-                  <span className="font-medium">Supervisor Justification (required)</span>
+                <div className="form-group">
+                  <label className="label" htmlFor="justification">
+                    <span className="icon" style={{ gap: 6 }}>
+                      <Gavel size={16} /> Supervisor justification
+                    </span>
+                  </label>
+                  <textarea
+                    id="justification"
+                    className="textarea"
+                    placeholder="Explain why a 24-hour detention is appropriate."
+                    value={sanction.justification}
+                    onChange={(e) => updateSanction("justification", e.target.value)}
+                  />
                 </div>
-                <textarea
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent min-h-24"
-                  placeholder="Explain why a 24-hour detention is appropriate"
-                  value={sanction.justification}
-                  onChange={(e) => updateSanction("justification", e.target.value)}
-                />
               </div>
             )}
 
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">Reason Code</label>
+            <div className="form-group">
+              <label className="label" htmlFor="reason">Reason code</label>
               <input
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                id="reason"
+                className="input"
                 value={sanction.reasonCode}
                 onChange={(e) => updateSanction("reasonCode", e.target.value)}
                 placeholder="e.g., RANDOM_CHECK"
               />
             </div>
 
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">Policy Citation</label>
+            <div className="form-group">
+              <label className="label" htmlFor="policy">Policy citation</label>
               <input
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                id="policy"
+                className="input"
                 value={sanction.policyCitation}
                 onChange={(e) => updateSanction("policyCitation", e.target.value)}
                 placeholder="e.g., PD/POP-3.x"
               />
             </div>
 
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">Notes (optional)</label>
+            <div className="form-group">
+              <label className="label" htmlFor="notes">Notes (optional)</label>
               <textarea
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                id="notes"
+                className="textarea"
                 value={sanction.notes}
                 onChange={(e) => updateSanction("notes", e.target.value)}
-                placeholder="Additional context..."
+                placeholder="Additional context…"
               />
             </div>
 
-            <div className="flex items-center justify-between p-3 rounded-lg bg-gray-100">
-              <label className="cursor-pointer text-sm font-medium text-gray-700">Confirmed disclosure to client</label>
-              <input
-                type="checkbox"
-                className="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
-                checked={sanction.confirmDisclosure}
-                onChange={(e) => updateSanction("confirmDisclosure", e.target.checked)}
-              />
+            <div className="card-subtle stack-sm" role="group" aria-label="Compliance Confirmations">
+              <label className="label">
+                <input
+                  type="checkbox"
+                  checked={sanction.confirmDisclosure}
+                  onChange={(e) => updateSanction("confirmDisclosure", e.target.checked)}
+                  style={{ marginRight: 8 }}
+                />
+                Confirmed disclosure to client
+              </label>
+              <label className="label">
+                <input
+                  type="checkbox"
+                  checked={sanction.confirmProportionality}
+                  onChange={(e) => updateSanction("confirmProportionality", e.target.checked)}
+                  style={{ marginRight: 8 }}
+                />
+                Confirmed proportionality
+              </label>
             </div>
-
-            <div className="flex items-center justify-between p-3 rounded-lg bg-gray-100">
-              <label className="cursor-pointer text-sm font-medium text-gray-700">Confirmed proportionality</label>
-              <input
-                type="checkbox"
-                className="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
-                checked={sanction.confirmProportionality}
-                onChange={(e) => updateSanction("confirmProportionality", e.target.checked)}
-              />
-            </div>
-          </>
+          </div>
         ) : (
-          <>
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">Reward Type</label>
+          <div className="form-grid">
+            <div className="form-group">
+              <label className="label" htmlFor="rewardType">Reward type</label>
               <select
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                id="rewardType"
+                className="select"
                 value={reward.rewardType}
                 onChange={(e) => updateReward("rewardType", e.target.value)}
               >
-                <option value="compliance_streak">Compliance Streak</option>
-                <option value="community_service_milestone">Community Service Milestone</option>
-                <option value="program_completion">Program Completion</option>
-                <option value="officer_commendation">Officer Commendation</option>
-                <option value="trust_privilege_recommendation">Trust Privilege Recommendation</option>
+                <option value="compliance_streak">Compliance streak</option>
+                <option value="community_service_milestone">Community service milestone</option>
+                <option value="program_completion">Program completion</option>
+                <option value="officer_commendation">Officer commendation</option>
+                <option value="trust_privilege_recommendation">Trust privilege recommendation</option>
               </select>
             </div>
 
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">Achievement Code</label>
+            <div className="form-group">
+              <label className="label" htmlFor="achievement">Achievement code</label>
               <input
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                id="achievement"
+                className="input"
                 value={reward.achievementCode}
                 onChange={(e) => updateReward("achievementCode", e.target.value)}
                 placeholder="e.g., STREAK_10"
               />
             </div>
 
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">Points</label>
+            <div className="form-group">
+              <label className="label" htmlFor="points">Points</label>
               <input
+                id="points"
                 type="number"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                value={reward.points || ""}
-                onChange={(e) => updateReward("points", parseInt(e.target.value) || 0)}
+                className="input"
+                min={0}
+                value={reward.points ?? ""}
+                onChange={(e) => updateReward("points", parseInt(e.target.value || "0", 10))}
               />
             </div>
 
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">Note</label>
+            <div className="form-group">
+              <label className="label" htmlFor="note">Note</label>
               <textarea
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                id="note"
+                className="textarea"
                 value={reward.note}
                 onChange={(e) => updateReward("note", e.target.value)}
-                placeholder="Achievement description..."
+                placeholder="Achievement description…"
               />
             </div>
 
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">Recommended Benefit</label>
+            <div className="form-group">
+              <label className="label" htmlFor="benefit">Recommended benefit</label>
               <input
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                id="benefit"
+                className="input"
                 value={reward.recommendedBenefit}
                 onChange={(e) => updateReward("recommendedBenefit", e.target.value)}
                 placeholder="e.g., Reduce random check-ins by 1"
               />
             </div>
 
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">Policy Citation (optional)</label>
+            <div className="form-group">
+              <label className="label" htmlFor="policyReward">Policy citation (optional)</label>
               <input
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                value={reward.policyCitation}
+                id="policyReward"
+                className="input"
+                value={reward.policyCitation ?? ""}
                 onChange={(e) => updateReward("policyCitation", e.target.value)}
                 placeholder="e.g., PD/POP-3.2.35"
               />
             </div>
 
-            <div className="flex items-center justify-between p-3 rounded-lg bg-gray-100">
-              <label className="cursor-pointer text-sm font-medium text-gray-700">Confirmed disclosure to client</label>
-              <input
-                type="checkbox"
-                className="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
-                checked={reward.confirmDisclosure}
-                onChange={(e) => updateReward("confirmDisclosure", e.target.checked)}
-              />
+            <div className="card-subtle">
+              <label className="label">
+                <input
+                  type="checkbox"
+                  checked={reward.confirmDisclosure}
+                  onChange={(e) => updateReward("confirmDisclosure", e.target.checked)}
+                  style={{ marginRight: 8 }}
+                />
+                Confirmed disclosure to client
+              </label>
             </div>
-          </>
+          </div>
         )}
       </div>
 
-      <div className="flex gap-2 justify-end p-6 border-t bg-gray-50">
-        <button
-          className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors"
-          onClick={onCancel}
-        >
-          Cancel
-        </button>
-        <button
-          className={`px-4 py-2 rounded-lg flex items-center gap-2 transition-colors ${
-            canSubmit ? "bg-blue-600 text-white hover:bg-blue-700" : "bg-gray-300 text-gray-500 cursor-not-allowed"
-          }`}
-          onClick={handleSubmit}
-          disabled={!canSubmit}
-        >
-          {canSubmit ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
-          Submit {mode === "sanction" ? "Sanction" : "Reward"}
+      <div className="card-footer">
+        <button className="btn btn-outline" onClick={onCancel}>Cancel</button>
+        <button className="btn btn-primary" onClick={handleSubmit} disabled={!canSubmit}>
+          {canSubmit ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
+          Submit {mode === "sanction" ? "sanction" : "reward"}
         </button>
       </div>
     </div>
@@ -433,52 +454,75 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-8">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <div className="text-center space-y-2 mb-8">
-          <h1 className="text-4xl font-bold text-slate-900">Parole Decision Management System</h1>
-          <p className="text-slate-600">A demonstration of sanction and reward decision workflows</p>
+    <div style={{ minHeight: "100%", display: "grid", alignItems: "start" }}>
+      <div className="container stack-lg">
+        <div className="hero">
+          <h1>Parole Decision Management System</h1>
+          <p>A demonstration of sanction and reward decision workflows</p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
-          <div className="flex items-center gap-2 text-lg font-semibold mb-4">
-            <User className="h-5 w-5" />
-            Demo Controls
-          </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">Your Role</label>
-              <select
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-              >
-                <option value="officer">Officer</option>
-                <option value="supervisor">Supervisor (can request detention)</option>
-              </select>
+        <div className="card">
+          <div className="card-header">
+            <div className="card-title">
+              <User size={18} /> Demo controls
             </div>
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">Scenario</label>
-              <select
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                value={scenario}
-                onChange={(e) => setScenario(e.target.value)}
-              >
-                <option value="missed">Missed Check-ins (3 in 30 days)</option>
-                <option value="streak">30-Day Compliance Streak</option>
-                <option value="service">80 Hours Service Completed</option>
-              </select>
+          </div>
+          <div className="card-body">
+            <div className="controls-grid">
+              <div className="form-group">
+                <label className="label" htmlFor="role">Your role</label>
+                <select
+                  id="role"
+                  className="select"
+                  value={role}
+                  onChange={(e) => setRole(e.target.value)}
+                >
+                  <option value="officer">Officer</option>
+                  <option value="supervisor">Supervisor (can request detention)</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label className="label" htmlFor="scenario">Scenario</label>
+                <select
+                  id="scenario"
+                  className="select"
+                  value={scenario}
+                  onChange={(e) => setScenario(e.target.value)}
+                >
+                  <option value="missed">Missed check-ins (3 in 30 days)</option>
+                  <option value="streak">30-day compliance streak</option>
+                  <option value="service">80 hours service completed</option>
+                </select>
+              </div>
             </div>
           </div>
         </div>
 
         {submitted && (
-          <div className="p-4 rounded-lg bg-green-50 border border-green-200 text-green-800">
-            <div className="flex items-center gap-2 font-medium mb-2">
-              <CheckCircle2 className="h-5 w-5" />
-              {submitted.mode === "sanction" ? "Sanction" : "Reward"} Submitted Successfully!
+          <div className="card" role="status" aria-live="polite">
+            <div className="card-body stack-md">
+              <div className="alert alert-note">
+                <CheckCircle2 size={20} />
+                <div>
+                  <strong>{submitted.mode === "sanction" ? "Sanction" : "Reward"} submitted.</strong>
+                  <div className="small">The decision payload is shown below.</div>
+                </div>
+              </div>
+              <pre
+                style={{
+                  margin: 0,
+                  background: "#fff",
+                  border: "1px solid var(--border)",
+                  borderRadius: 12,
+                  padding: 12,
+                  overflow: "auto",
+                  fontSize: 12,
+                }}
+              >
+                {JSON.stringify(submitted, null, 2)}
+              </pre>
             </div>
-            <pre className="text-xs bg-white p-3 rounded overflow-auto">{JSON.stringify(submitted, null, 2)}</pre>
           </div>
         )}
 
@@ -490,27 +534,16 @@ export default function App() {
           onCancel={() => alert("Cancelled")}
         />
 
-        <div className="bg-slate-50 rounded-2xl shadow-lg p-6 mt-8">
-          <div className="text-lg font-semibold mb-4">About This System</div>
-          <div className="text-sm text-slate-600 space-y-2">
-            <p>This parole decision management system demonstrates a dual-path approach to supervising individuals on parole:</p>
-            <ul className="list-disc list-inside space-y-1 ml-4">
-              <li>
-                <strong>Sanctions:</strong> For policy violations, with graduated consequences from warnings to detention requests
-              </li>
-              <li>
-                <strong>Rewards:</strong> For positive behavior, recognizing milestones and encouraging compliance
-              </li>
-              <li>
-                <strong>Auto-suggestions:</strong> System detects milestones (e.g., 30-day streaks) and suggests appropriate rewards
-              </li>
-              <li>
-                <strong>Role-based access:</strong> Detention requests require supervisor authority
-              </li>
-              <li>
-                <strong>Compliance checks:</strong> Required confirmations for disclosure and proportionality
-              </li>
-            </ul>
+        <div className="card">
+          <div className="card-header">
+            <div className="card-title">About this system</div>
+          </div>
+          <div className="card-body stack-md small" style={{ color: "var(--muted)" }}>
+            <div><strong>Sanctions:</strong> For policy violations, with graduated consequences from warnings to detention requests</div>
+            <div><strong>Rewards:</strong> For positive behavior, recognizing milestones and encouraging compliance</div>
+            <div><strong>Auto-suggestions:</strong> Detects milestones (e.g., 30‑day streaks) and offers suggested rewards</div>
+            <div><strong>Role-based access:</strong> Detention requests require supervisor authority</div>
+            <div><strong>Compliance checks:</strong> Confirmations for disclosure and proportionality</div>
           </div>
         </div>
       </div>
